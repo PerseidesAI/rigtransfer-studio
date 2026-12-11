@@ -1,0 +1,19 @@
+{
+  "name": "rigtransfer-studio",
+  "version": "1.0.0",
+  "description": "GLB rigging, joint-marker placement, automatic skinning, and animation retargeting workspace",
+  "main": "main.js",
+  "scripts": {
+    "build": "node build.js",
+    "start": "npm run build && electron .",
+    "dist": "npm run build && electron-packager . RigTransferStudio --platform=win32 --arch=x64 --out=release --overwrite --asar --ignore=\"^/(src|release|tests|build\\.js|README\\.md)\""
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.0",
+    "electron": "^33.4.11"
+  }
+}

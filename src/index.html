@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>RIGTRANSFER STUDIO</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#25282c">
+  <meta name="description" content="GLB rigging and animation retargeting workspace.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="left" aria-label="Paramètres et outils">
+    <header class="app-header">
+      <h1>RIGTRANSFER STUDIO</h1>
+      <p>Rigging GLB et transfert d’animations</p>
+    </header>
+    <div class="row language-row">
+      <label for="lang">Langue</label>
+      <select id="lang">
+        <option value="fr">Français</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+
+    <details open>
+      <summary>1. Modèles source et cible</summary>
+      <div class="row"><button id="btnSrc" class="big">Charger le modèle SOURCE (armature + animations)…</button></div>
+      <div id="srcInfo" class="info">Aucun modèle source chargé.</div>
+      <div class="row"><button id="btnTgt" class="big">Charger le modèle CIBLE (à animer)…</button></div>
+      <div id="tgtInfo" class="info">Aucun modèle cible chargé.</div>
+      <input type="file" id="fileSrc" accept=".glb,.gltf" hidden>
+      <input type="file" id="fileTgt" accept=".glb,.gltf" hidden>
+      <p class="tip">Les modèles peuvent avoir des formes différentes. Le modèle cible peut être un maillage simple (sans armature) ou un modèle déjà riggé.</p>
+    </details>
+
+    <details open>
+      <summary>2. Transformations et alignement</summary>
+      <div class="row">
+        <label for="opTarget">Objet à transformer</label>
+        <select id="opTarget">
+          <option value="model">Modèle cible + marqueurs</option>
+          <option value="ghost">Armature source (fantôme)</option>
+          <option value="both">Les deux</option>
+        </select>
+      </div>
+      <div class="grid3">
+        <button data-rot="x,90">Rotation X +90°</button><button data-rot="y,90">Rotation Y +90°</button><button data-rot="z,90">Rotation Z +90°</button>
+        <button data-rot="x,-90">Rotation X −90°</button><button data-rot="y,-90">Rotation Y −90°</button><button data-rot="z,-90">Rotation Z −90°</button>
+        <button data-rot="y,180">Rotation Y 180°</button><button id="btnMirror">Miroir sur X</button><button id="btnGround">Poser le modèle au sol</button>
+      </div>
+      <div class="row"><button id="btnFitGhost">Ajuster l’armature source au modèle cible</button></div>
+      <div class="row"><button id="btnFitModel">Ajuster le modèle cible à l’armature source</button></div>
+      <div class="row scale-row">Échelle
+        <button data-scale="0.9">−10 %</button><button data-scale="1.1">+10 %</button><button data-scale="0.01">×0,01</button><button data-scale="100">×100</button>
+      </div>
+      <div class="row position-row">Position
+        <button data-nudge="x,-1">X−</button><button data-nudge="x,1">X+</button>
+        <button data-nudge="y,-1">Y−</button><button data-nudge="y,1">Y+</button>
+        <button data-nudge="z,-1">Z−</button><button data-nudge="z,1">Z+</button>
+      </div>
+      <div id="dims" class="info"></div>
+    </details>
+
+    <details open>
+      <summary>3. Armature source fantôme et symétrie</summary>
+      <label><input type="checkbox" id="chkGhostMesh" checked> Afficher le maillage fantôme</label>
+      <label><input type="checkbox" id="chkGhostSkel" checked> Afficher l’armature source</label>
+      <label><input type="checkbox" id="chkOrigSkel"> Afficher l’armature d’origine de la cible</label>
+      <label><input type="checkbox" id="chkSym" checked> Symétrie automatique (L met à jour R)</label>
+      <div class="row"><label for="symAxis">Axe de symétrie</label>
+        <select id="symAxis"><option value="0">X</option><option value="2">Z</option></select>
+      </div>
+    </details>
+
+    <details open>
+      <summary>4. Placement des articulations (marqueurs 3D)</summary>
+      <p class="tip">Les marqueurs indiquent les pivots de rotation des articulations, pas le centre du volume des membres. Cliquez pour sélectionner, Ctrl+clic pour ajouter à la sélection, puis faites glisser pour déplacer dans le plan de la vue. Utilisez les vues de face et de côté pour ajuster la profondeur.</p>
+      <div class="grid2">
+        <button id="btnAutoBox">Placement automatique (boîte)</button>
+        <button id="btnAutoNames">Placer depuis l’armature cible</button>
+        <button id="btnSnapAll">Aligner tous les marqueurs sur la source</button>
+        <button id="btnSnapSel">Aligner la sélection sur la source</button>
+        <button id="btnMirLR">Miroir gauche → droite</button>
+        <button id="btnMirRL">Miroir droite → gauche</button>
+        <button id="btnSaveTpl">Enregistrer le préréglage (JSON)</button>
+        <button id="btnLoadTpl">Charger le préréglage (JSON)</button>
+      </div>
+      <input type="file" id="fileTpl" accept=".json" hidden>
+      <div class="row"><label for="gizmoMode">Outil de transformation</label>
+        <select id="gizmoMode"><option value="off">Aucun</option><option value="translate" selected>Déplacer</option><option value="rotate">Pivoter</option><option value="scale">Redimensionner</option></select>
+      </div>
+      <div class="row"><label for="markerSize">Taille des marqueurs</label><input type="range" id="markerSize" min="0.2" max="4" step="0.05" value="1"></div>
+      <div class="row selection-row">Sélection (ou toute l’armature)
+        <button data-snudge="x,-1">X−</button><button data-snudge="x,1">X+</button>
+        <button data-snudge="y,-1">Y−</button><button data-snudge="y,1">Y+</button>
+        <button data-snudge="z,-1">Z−</button><button data-snudge="z,1">Z+</button>
+        <button data-sscale="0.95">−5 %</button><button data-sscale="1.05">+5 %</button>
+      </div>
+      <div class="row"><button id="btnSelAll">Tout sélectionner</button><button id="btnSelNone">Tout désélectionner</button><button id="btnResetMarkers">Réinitialiser depuis l’armature source</button></div>
+    </details>
+
+    <details open>
+      <summary>5. Peinture de poids et skinning</summary>
+      <div class="grid2">
+        <button id="btnComputeW" class="big accent">Calculer les poids automatiques</button>
+        <label for="smoothIter">Itérations de lissage <input type="range" id="smoothIter" min="0" max="12" step="1" value="4"></label>
+      </div>
+      <label><input type="checkbox" id="chkHeat"> Afficher la carte des poids de l’os sélectionné</label>
+      <label><input type="checkbox" id="chkBrush"> Activer le pinceau de poids</label>
+      <div class="row brush-row">
+        <label for="brushMode">Mode</label>
+        <select id="brushMode"><option value="add">Ajouter (+)</option><option value="sub">Soustraire (−)</option><option value="smooth">Lisser</option><option value="set">Remplacer (=)</option></select>
+        <label for="brushR">Rayon</label><input type="range" id="brushR" min="0.5" max="20" step="0.5" value="4">
+        <label for="brushS">Force</label><input type="range" id="brushS" min="0.05" max="1" step="0.05" value="0.5">
+      </div>
+      <label><input type="checkbox" id="chkBrushSym" checked> Symétrie du pinceau sur X</label>
+      <p class="tip">Conseil : excluez de la déformation les os qui ne doivent pas influencer le maillage (caméras, os auxiliaires, etc.). Leurs poids sont transférés à l’os parent.</p>
+    </details>
+
+    <details open>
+      <summary>6. Prévisualisation des animations</summary>
+      <div class="row"><button id="btnTest" class="big accent">Construire le rig cible et prévisualiser</button></div>
+      <label class="field-label" for="animList">Animations de la source</label>
+      <select id="animList" size="6" aria-label="Animations de la source"></select>
+      <div class="row playback-row">
+        <button id="btnPlay">Lecture</button><button id="btnPause">Pause</button><button id="btnStop">Pose de repos</button>
+        <label><input type="checkbox" id="chkLoop" checked> Boucle</label>
+      </div>
+      <div class="row"><label for="speed">Vitesse de lecture</label><input type="range" id="speed" min="0.1" max="3" step="0.1" value="1"><span id="speedV">1.0×</span></div>
+      <div class="row timeline-row"><input type="range" id="timeline" min="0" max="1000" value="0" aria-label="Position dans l’animation"></div>
+      <label><input type="checkbox" id="chkShowGhostTest"> Conserver l’armature source visible pendant la prévisualisation</label>
+    </details>
+
+    <details open>
+      <summary>7. Export GLB</summary>
+      <div class="row"><label for="expAnims">Animations à exporter</label>
+        <select id="expAnims"><option value="all">Toutes</option><option value="sel">Sélectionnée</option><option value="none">Aucune</option></select>
+      </div>
+      <div class="row"><label for="expFps">Fréquence d’échantillonnage</label>
+        <select id="expFps"><option>15</option><option selected>30</option><option>60</option></select> fps
+      </div>
+      <div class="row"><button id="btnExport" class="big accent">Générer et exporter le GLB riggé</button></div>
+    </details>
+    <div id="status" role="status" aria-live="polite">Prêt.</div>
+  </aside>
+
+  <main id="center" aria-label="Vue 3D">
+    <div id="toolbar">
+      <div class="toolbar-group">
+        <button id="vFront">Face</button><button id="vSide">Côté</button><button id="vBack">Arrière</button><button id="v3d">Perspective</button><button id="vCenter">Cadrer</button>
+      </div>
+      <span class="sep"></span>
+      <div class="toolbar-group view-options">
+        <label><input type="checkbox" id="chkMesh" checked> Maillage</label>
+        <label><input type="checkbox" id="chkWire"> Fil de fer</label>
+        <label><input type="checkbox" id="chkSkel" checked> Armature</label>
+        <label><input type="checkbox" id="chkGrid" checked> Grille (G)</label>
+      </div>
+      <span class="sep"></span>
+      <div class="toolbar-group history-group">
+        <button id="btnUndo">Annuler</button><button id="btnRedo">Rétablir</button>
+      </div>
+      <span id="modeBadge">MODE ÉDITION</span>
+    </div>
+    <div id="viewport"><div id="busy" hidden>Calcul en cours…</div></div>
+  </main>
+
+  <aside id="right" aria-label="Liste des os de l’armature source">
+    <h2>Os de l’armature source</h2>
+    <input type="search" id="boneSearch" placeholder="Rechercher un os…" aria-label="Rechercher un os">
+    <div id="selInfo" class="info"></div>
+    <div id="boneList"></div>
+  </aside>
+</div>
+<script src="renderer.js"></script>
+</body>
+</html>

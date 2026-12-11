@@ -1,0 +1,10 @@
+const esbuild = require('esbuild');
+const fs = require('fs');
+const path = require('path');
+fs.mkdirSync('dist', { recursive: true });
+esbuild.buildSync({ entryPoints: ['src/app.js'], bundle: true, outfile: 'dist/renderer.js', format: 'iife', minify: true, target: 'chrome110', define: { 'import.meta.url': '"http://localhost/a/b/c.js"' } });
+for (const f of ['index.html', 'style.css']) fs.copyFileSync(path.join('src', f), path.join('dist', f));
+const dsrc = 'node_modules/three/examples/jsm/libs/draco/gltf';
+fs.mkdirSync('dist/draco', { recursive: true });
+for (const f of fs.readdirSync(dsrc)) fs.copyFileSync(path.join(dsrc, f), path.join('dist/draco', f));
+console.log('build ok');
